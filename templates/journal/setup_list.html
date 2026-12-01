@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Trading setups · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Trading setups</h1>
+      <p class="lede">Your own methodologies: entry rules, confirmation and invalidation.</p>
+    </div>
+    <a class="button" href="{% url 'journal:setup_create' %}">New setup</a>
+  </div>
+
+  {% if setups %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Setup</th>
+          <th scope="col">Description</th>
+          <th scope="col">Updated</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for setup in setups %}
+          <tr>
+            <td><strong>{{ setup.name }}</strong></td>
+            <td class="muted">{{ setup.description|default:"—"|truncatechars:90 }}</td>
+            <td>{{ setup.updated_at|date:"Y-m-d" }}</td>
+            <td>
+              {% if setup.is_active %}
+                <span class="pill pill-on">Active</span>
+              {% else %}
+                <span class="pill">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="row-actions">
+              <a href="{% url 'journal:setup_update' setup.pk %}">Edit</a>
+              <form method="post" action="{% url 'journal:setup_toggle' setup.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="link-button">
+                  {% if setup.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <h2>No setups yet</h2>
+      <p>Define a setup so trades can be reviewed against the plan you actually traded.</p>
+      <a class="button" href="{% url 'journal:setup_create' %}">Create a setup</a>
+    </div>
+  {% endif %}
+{% endblock %}

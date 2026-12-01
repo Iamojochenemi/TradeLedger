@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Parse import · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{{ batch.account.name }}</p>
+      <h1>Parse {{ batch.original_filename }}</h1>
+      <p class="lede">
+        {% if batch.header_preview %}
+          Columns: {{ batch.header_preview }}
+        {% else %}
+          No header was detected for this file.
+        {% endif %}
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'imports:detail' batch.pk %}">Back to batch</a>
+  </div>
+
+  {% if batch.status == "PARSED" %}
+    <div class="note" role="status">
+      Parsed {{ batch.rows_parsed }} of {{ batch.total_rows }} rows;
+      {{ batch.rows_failed }} rows skipped or failed.
+    </div>
+  {% elif batch.errors %}
+    <div class="form-errors" role="alert">
+      <strong>This file could not be parsed.</strong>
+      <ul>
+        {% for error in batch.errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <form method="post" class="form-card" novalidate>
+    {% csrf_token %}
+
+    <div class="field">
+      <label for="id_parser">Parser</label>
+      <select name="parser" id="id_parser">
+        {% for value, label in parsers %}
+          <option value="{{ value }}" {% if value == batch.parser_identifier %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <p class="help">Choose the export format if auto-detect cannot identify it.</p>
+    </div>
+
+    <div class="field field-check">
+      <input type="checkbox" name="auto_skip_empty" id="id_auto_skip_empty"
+             {% if batch.auto_skip_empty_rows %}checked{% endif %}>
+      <label for="id_auto_skip_empty">Skip empty rows automatically</label>
+    </div>
+
+    <div class="field field-check">
+      <input type="checkbox" name="auto_skip_duplicates" id="id_auto_skip_duplicates"
+             {% if batch.auto_skip_duplicate_rows %}checked{% endif %}>
+      <label for="id_auto_skip_duplicates">Skip duplicate rows automatically</label>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button">Parse rows</button>
+    </div>
+  </form>
+
+  {% if sample_csv %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Parsed sample</h2>
+        <a href="{% url 'imports:sample' batch.pk %}">Download sample CSV</a>
+      </div>
+      <pre class="sample">{{ sample_csv }}</pre>
+    </section>
+  {% endif %}
+{% endblock %}

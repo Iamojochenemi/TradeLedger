@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% load analytics_ui %}
+
+{% block title %}{{ trade.symbol }} {{ trade.get_direction_display }} · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">
+        {{ trade.account.name }}{% if trade.setup %} · {{ trade.setup.name }}{% endif %}
+      </p>
+      <h1>
+        {{ trade.symbol }} {{ trade.get_direction_display }}
+        <span class="pill pill-{{ lifecycle.state.value|lower }}">{{ lifecycle.state.label }}</span>
+      </h1>
+      <p class="lede">
+        {{ trade.timeframe }} · created {{ trade.created_at|date:"Y-m-d H:i" }} ·
+        {{ trade.get_source_display }}
+        {% if trade.status == "CANCELLED" %}· cancelled{% endif %}
+      </p>
+    </div>
+    <div class="button-row">
+      {% if trade.status != "CANCELLED" %}
+        <a class="button" href="{% url 'trades:execution_create' trade.pk %}">Add execution</a>
+      {% endif %}
+      <a class="button button-quiet" href="{% url 'trades:trade_update' trade.pk %}">Edit trade</a>
+      <a class="button button-quiet" href="{% url 'trades:trade_review' trade.pk %}">Review</a>
+      {% if can_cancel %}
+        <a class="button button-quiet" href="{% url 'trades:trade_cancel' trade.pk %}">Cancel trade</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if lifecycle.state.value == "INVALID" %}
+    <div class="form-errors" role="alert">
+      <strong>This trade's execution sequence cannot be reconciled.</strong>
+      <p>{{ lifecycle.reason }}</p>
+      <p class="help">
+        Correct or delete the offending manual execution below. Imported
+        executions are corrected through the import workflow.
+      </p>
+    </div>
+  {% endif %}
+
+  <div class="stat-grid">
+    <div class="stat">
+      <span class="stat-label">Entry volume</span>
+      <span class="stat-value">{{ lifecycle.position.entry_volume }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Exit volume</span>
+      <span class="stat-value">{{ lifecycle.position.exit_volume }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Open volume</span>
+      <span class="stat-value">{{ lifecycle.position.open_volume }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Net position</span>
+      <span class="stat-value">{{ lifecycle.position.net_volume }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Executions</span>
+      <span class="stat-value">{{ executions|length }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Reversal</span>
+      <span class="stat-value">{% if lifecycle.position.is_reversal %}Yes{% else %}No{% endif %}</span>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Financials</h2>
+      <span class="muted">{{ financials.currency }}</span>
+    </div>
+
+    {% if not financials.is_valid %}
+      <p class="muted">
+        {{ financials.invalid_reason }} Financial totals are not shown for an
+        unreconciled sequence.
+      </p>
+    {% else %}
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-label">Net P&amp;L</span>
+          <span class="stat-value{% if financials.net_pnl < 0 %} is-negative{% elif financials.net_pnl > 0 %} is-positive{% endif %}">
+            {{ financials.net_pnl|signed_money }}
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Gross P&amp;L</span>
+          <span class="stat-value{% if financials.gross_profit < 0 %} is-negative{% elif financials.gross_profit > 0 %} is-positive{% endif %}">
+            {{ financials.gross_profit|signed_money }}
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Realised P&amp;L</span>
+          <span class="stat-value">
+            {% if financials.realised_pnl is None %}
+              <span class="muted">—</span>
+            {% else %}
+              {{ financials.realised_pnl|signed_money }}
+            {% endif %}
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Outcome</span>
+          <span class="stat-value">
+            {% if financials.outcome %}
+              {{ financials.outcome.value|title }}
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">R multiple</span>
+          <span class="stat-value">
+            {% if financials.r_multiple is not None %}
+              {{ financials.r_multiple|r_multiple }}
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Duration</span>
+          <span class="stat-value">
+            {% if financials.duration %}{{ financials.duration|duration }}{% else %}<span class="muted">—</span>{% endif %}
+          </span>
+        </div>
+      </div>
+
+      <dl class="detail-grid">
+        <div><dt>Commission</dt><dd>{{ financials.commission|money }}</dd></div>
+        <div><dt>Swap</dt><dd>{{ financials.swap|money }}</dd></div>
+        <div><dt>Fees</dt><dd>{{ financials.fee|money }}</dd></div>
+        <div>
+          <dt>VWAP entry</dt>
+          <dd>{{ financials.vwap_entry|default:"—" }}</dd>
+        </div>
+        <div>
+          <dt>VWAP exit</dt>
+          <dd>{{ financials.vwap_exit|default:"—" }}</dd>
+        </div>
+        <div>
+          <dt>Planned R:R</dt>
+          <dd>
+            {% if financials.planned_rr is not None %}
+              {{ financials.planned_rr|ratio }}
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </dd>
+        </div>
+      </dl>
+
+      {% if not financials.is_closed %}
+        <p class="muted">
+          The trade is not closed, so outcome, R multiple and duration are only
+          available once the full position has been exited.
+        </p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Plan</h2>
+    <dl class="detail-grid">
+      <div><dt>Planned entry</dt><dd>{{ trade.planned_entry|default:"—" }}</dd></div>
+      <div><dt>Planned stop loss</dt><dd>{{ trade.planned_stop_loss|default:"—" }}</dd></div>
+      <div><dt>Planned take profit</dt><dd>{{ trade.planned_take_profit|default:"—" }}</dd></div>
+      <div><dt>Planned risk %</dt><dd>{{ trade.planned_risk_percentage|default:"—" }}</dd></div>
+      <div><dt>Planned risk amount</dt><dd>{{ trade.planned_risk_amount|default:"—" }}</dd></div>
+      <div><dt>Planned volume</dt><dd>{{ trade.planned_volume|default:"—" }}</dd></div>
+      <div><dt>Confidence</dt><dd>{{ trade.confidence|default:"—" }}</dd></div>
+      <div><dt>Entry emotion</dt><dd>{{ trade.get_entry_emotion_display|default:"—" }}</dd></div>
+    </dl>
+  </section>
+
+  {% if trade.market_direction or trade.liquidity_context or trade.market_structure or trade.entry_reason %}
+    <section class="panel">
+      <h2>Context</h2>
+      <dl class="detail-grid detail-grid-text">
+        {% if trade.market_direction %}<div><dt>Market direction</dt><dd>{{ trade.market_direction|linebreaksbr }}</dd></div>{% endif %}
+        {% if trade.liquidity_context %}<div><dt>Liquidity context</dt><dd>{{ trade.liquidity_context|linebreaksbr }}</dd></div>{% endif %}
+        {% if trade.market_structure %}<div><dt>Market structure</dt><dd>{{ trade.market_structure|linebreaksbr }}</dd></div>{% endif %}
+        {% if trade.entry_reason %}<div><dt>Entry rationale</dt><dd>{{ trade.entry_reason|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    </section>
+  {% endif %}
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Executions</h2>
+      {% if trade.status != "CANCELLED" %}
+        <a href="{% url 'trades:execution_create' trade.pk %}">Add execution</a>
+      {% endif %}
+    </div>
+
+    {% if executions %}
+      <table class="data-table table-compact">
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col">Type</th>
+            <th scope="col">Direction</th>
+            <th scope="col" class="numeric">Volume</th>
+            <th scope="col" class="numeric">Price</th>
+            <th scope="col" class="numeric">Commission</th>
+            <th scope="col" class="numeric">Swap</th>
+            <th scope="col" class="numeric">Fee</th>
+            <th scope="col">Ticket</th>
+            <th scope="col">Source</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for execution in executions %}
+            <tr>
+              <td>{{ execution.executed_at|date:"Y-m-d H:i" }}</td>
+              <td>{{ execution.get_entry_classification_display }}</td>
+              <td>{{ execution.get_deal_direction_display }}</td>
+              <td class="numeric">{{ execution.volume }}</td>
+              <td class="numeric">{{ execution.price }}</td>
+              <td class="numeric">{{ execution.commission }}</td>
+              <td class="numeric">{{ execution.swap }}</td>
+              <td class="numeric">{{ execution.fee }}</td>
+              <td>{{ execution.external_deal_ticket|default:"—" }}</td>
+              <td>{{ execution.get_source_display }}</td>
+              <td class="row-actions">
+                {% if execution.source == "MANUAL" %}
+                  <a href="{% url 'trades:execution_update' trade.pk execution.pk %}">Edit</a>
+                  <a href="{% url 'trades:execution_delete' trade.pk execution.pk %}">Delete</a>
+                {% else %}
+                  <span class="muted">Append-only</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">
+        No executions yet. This trade is still planned; record a fill when one happens.
+      </p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Events</h2>
+      <a href="{% url 'trades:event_create' trade.pk %}">Add event</a>
+    </div>
+
+    {% if events %}
+      <ol class="timeline">
+        {% for event in events %}
+          <li class="timeline-item">
+            <time class="timeline-time" datetime="{{ event.occurred_at|date:'c' }}">
+              {{ event.occurred_at|date:"Y-m-d H:i" }}
+            </time>
+            <div class="timeline-body">
+              <strong>{{ event.get_event_type_display }}</strong>
+              {% if event.mistake_type %}
+                <span class="muted">· {{ event.get_mistake_type_display }}</span>
+              {% endif %}
+              {% if event.value_unit == "PRICE" or event.value_unit == "VOLUME" %}
+                <span class="timeline-change">
+                  {% if event.previous_value is not None %}{{ event.previous_value }} → {% endif %}{{ event.new_value }}
+                  {{ event.value_unit|lower }}
+                </span>
+              {% endif %}
+              {% if event.note %}<p class="timeline-note">{{ event.note|linebreaksbr }}</p>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="muted">
+        No events yet. Record stop-loss or take-profit changes, size changes,
+        interventions, mistakes and notes here; events never alter the execution
+        ledger.
+      </p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Attachments</h2>
+      <a href="{% url 'trades:attachment_create' trade.pk %}">Add image</a>
+    </div>
+
+    {% if attachment_groups %}
+      {% for label, items in attachment_groups %}
+        <div class="attachment-group">
+          <h3>{{ label }} <span class="muted">({{ items|length }})</span></h3>
+          <div class="attachment-grid">
+            {% for attachment in items %}
+              <figure class="attachment-card">
+                <a href="{{ attachment.file.url }}" target="_blank" rel="noopener">
+                  <img src="{{ attachment.file.url }}"
+                       alt="{{ attachment.caption|default:attachment.original_filename }}"
+                       loading="lazy">
+                </a>
+                <figcaption>
+                  {% if attachment.caption %}<span>{{ attachment.caption }}</span>{% endif %}
+                  <span class="muted">{{ attachment.original_filename }}</span>
+                  <a href="{% url 'trades:attachment_delete' trade.pk attachment.pk %}">Delete</a>
+                </figcaption>
+              </figure>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">
+        No images attached. Add BEFORE, DURING and AFTER charts to keep the visual
+        record with the trade. PNG, JPEG, GIF and WebP up to 10 MiB are accepted.
+      </p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Review</h2>
+      <a href="{% url 'trades:trade_review' trade.pk %}">Edit review</a>
+    </div>
+    {% if trade.exit_reason or trade.plan_followed is not None or trade.reflection or trade.lessons_learned %}
+      <dl class="detail-grid detail-grid-text">
+        <div><dt>Exit reason</dt><dd>{{ trade.get_exit_reason_display|default:"—" }}</dd></div>
+        <div>
+          <dt>Plan followed</dt>
+          <dd>{% if trade.plan_followed is None %}—{% elif trade.plan_followed %}Yes{% else %}No{% endif %}</dd>
+        </div>
+        {% if trade.reflection %}<div><dt>Reflection</dt><dd>{{ trade.reflection|linebreaksbr }}</dd></div>{% endif %}
+        {% if trade.lessons_learned %}<div><dt>Lessons learned</dt><dd>{{ trade.lessons_learned|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    {% else %}
+      <p class="muted">
+        No review yet. The review records why the trade ended and whether you
+        followed the plan, separately from the outcome.
+      </p>
+    {% endif %}
+  </section>
+
+  <p>
+    <a href="{% url 'trades:trade_list' %}">Back to the journal</a>
+  </p>
+{% endblock %}

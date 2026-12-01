@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Add event · {{ trade.symbol }} · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Add event</h1>
+      <p class="lede">
+        {{ trade.symbol }} {{ trade.get_direction_display }} · {{ trade.account.name }}
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Back to trade</a>
+  </div>
+
+  <p class="section-note">
+    Events are append-only: they record what you did and why, and never change the
+    executions or the derived state. Stop loss and take profit changes are recorded
+    here by hand — nothing is inferred from broker data.
+  </p>
+
+  <form method="post" class="form-card form-card-wide" novalidate>
+    {% csrf_token %}
+
+    {% include "includes/form_errors.html" %}
+    {% include "includes/form_required_note.html" %}
+
+    <div class="field-grid">
+      {% for field in form %}
+        {% include "includes/form_field.html" %}
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button">Record event</button>
+      <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

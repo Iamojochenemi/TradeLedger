@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% load analytics_ui %}
+
+{% block title %}Dashboard · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Overview</p>
+      <h1>Dashboard</h1>
+      <p class="lede">
+        Performance and process from the trades you recorded. Every figure is
+        calculated from the journal — nothing is estimated or forecast.
+      </p>
+    </div>
+    <div class="button-row">
+      <a class="button button-quiet" href="{% url 'trades:trade_list' %}">Trade journal</a>
+      <a class="button" href="{% url 'analytics:overview' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Full analytics</a>
+    </div>
+  </div>
+
+  {% include "analytics/_filters.html" %}
+
+  {% if filter_invalid %}
+    <p class="muted">Correct the filter above to see results.</p>
+  {% elif not has_accounts %}
+    <div class="empty-state">
+      <h2>No trading accounts yet</h2>
+      <p>
+        Create an account before recording trades. Performance is always scoped
+        to an account and its reporting currency.
+      </p>
+      <a class="button" href="{% url 'accounts:create' %}">Create an account</a>
+    </div>
+  {% elif not rows %}
+    <div class="empty-state">
+      <h2>No trades in this range</h2>
+      <p>
+        Nothing was journaled for this account and date range. Log an executed
+        trade, or plan one before your next session.
+      </p>
+      <div class="button-row">
+        <a class="button" href="{% url 'trades:trade_executed_create' %}">Log executed trade</a>
+        <a class="button button-quiet" href="{% url 'trades:trade_plan_create' %}">Plan a trade</a>
+      </div>
+    </div>
+  {% else %}
+    {% if selected.account %}
+      <p class="note">
+        Showing account <strong>{{ selected.account.name }}</strong>
+        ({{ selected.account.account_currency }}).
+      </p>
+    {% endif %}
+
+    {% if not sections %}
+      <p class="note">
+        No closed trades in this range yet, so there is no performance to report.
+        Planned and open trades still appear in the process and recent-activity
+        sections below.
+      </p>
+    {% endif %}
+
+    {% for section in sections %}
+      <section class="report-section">
+        <div class="section-head">
+          <h2>{{ section.currency }} performance</h2>
+          <span class="muted">
+            {{ section.report.sample.closed_trades }}
+            closed trade{{ section.report.sample.closed_trades|pluralize }}
+          </span>
+        </div>
+
+        {% include "analytics/_kpis.html" with report=section.report currency=section.currency %}
+
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Equity curve</h2>
+              <span class="muted">Cumulative realised P&amp;L</span>
+            </div>
+            {% include "analytics/_equity.html" with chart=section.equity currency=section.currency report=section.report %}
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>P&amp;L by {{ granularity }}</h2>
+              <span class="muted">Net realised</span>
+            </div>
+            {% include "analytics/_bars.html" with chart=section.period_bars currency=section.currency bar_count=section.bar_count period_total=section.period_total %}
+          </div>
+        </div>
+      </section>
+    {% endfor %}
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Process and discipline</h2>
+        <span class="muted">Independent of profitability</span>
+      </div>
+
+      <div class="metric-grid">
+        {% include "analytics/_metric.html" with label="Plan adherence" metric=behaviour.plan_adherence kind="percent" %}
+        {% include "analytics/_metric.html" with label="Setup usage" metric=behaviour.setup_usage kind="percent" %}
+        {% include "analytics/_metric.html" with label="Setup adherence" metric=behaviour.setup_adherence kind="percent" %}
+        <div class="metric">
+          <span class="metric-label">Planned / unplanned</span>
+          <span class="metric-value">{{ behaviour.planned_trades }} / {{ behaviour.unplanned_trades }}</span>
+          <span class="metric-note">of {{ behaviour.total_trades }} trades</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Stop-loss changes</span>
+          <span class="metric-value">{{ behaviour.stop_loss_interventions }}</span>
+          <span class="metric-note">{{ behaviour.take_profit_interventions }} take-profit changes</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Oversized risk</span>
+          <span class="metric-value">{{ behaviour.oversized_risk }}</span>
+          <span class="metric-note">{{ behaviour.premature_entries }} premature entries</span>
+        </div>
+      </div>
+
+      <div class="panel-grid">
+        <div>
+          <h3>Most frequent mistakes</h3>
+          {% include "analytics/_bars_list.html" with rows=mistake_rows empty_text="No mistakes recorded in this range." %}
+          {% if behaviour.other_mistake_notes %}
+            <p class="help">{{ behaviour.other_mistake_notes }} "other" mistake{{ behaviour.other_mistake_notes|pluralize }} include a written note.</p>
+          {% endif %}
+        </div>
+        <div>
+          <h3>Entry emotions</h3>
+          {% include "analytics/_bars_list.html" with rows=emotion_rows empty_text="No entry emotions recorded in this range." %}
+        </div>
+      </div>
+
+      <p class="help">
+        A profitable trade can still be poorly executed, and a losing trade can
+        follow the plan exactly. These counts describe process, not results, and
+        small samples are not evidence of a pattern.
+        <a href="{% url 'analytics:behaviour' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">See full behavioural analytics</a>.
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent activity</h2>
+        <a href="{% url 'trades:trade_list' %}">Open the journal</a>
+      </div>
+
+      {% if recent_rows %}
+        <table class="data-table table-compact">
+          <thead>
+            <tr>
+              <th scope="col">Symbol</th>
+              <th scope="col">Account</th>
+              <th scope="col">Direction</th>
+              <th scope="col">State</th>
+              <th scope="col">Close time</th>
+              <th scope="col" class="numeric">Open volume</th>
+              <th scope="col" class="numeric">Net P&amp;L</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_rows %}
+              <tr>
+                <td>
+                  <a href="{% url 'trades:trade_detail' row.trade.pk %}"><strong>{{ row.trade.symbol }}</strong></a>
+                </td>
+                <td>{{ row.trade.account.name }}</td>
+                <td>{{ row.trade.get_direction_display }}</td>
+                <td><span class="pill pill-{{ row.state.value|lower }}">{{ row.state.label }}</span></td>
+                <td>{{ row.close_time|date:"Y-m-d H:i"|default:"—" }}</td>
+                <td class="numeric">{{ row.open_volume }}</td>
+                <td class="numeric {{ row.net_pnl|value_class }}">
+                  {% if row.closed %}
+                    {{ row.net_pnl|signed_money }} {{ row.trade.account.account_currency }}
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">No activity in this range.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

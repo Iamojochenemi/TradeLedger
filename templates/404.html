@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="empty-state">
+    <h1>Page not found</h1>
+    <p>
+      That address does not match anything in TradeLedger. The page may have been
+      removed, or the link may be mistyped.
+    </p>
+    <a class="button" href="{% url 'analytics:dashboard' %}">Go to the dashboard</a>
+  </div>
+{% endblock %}

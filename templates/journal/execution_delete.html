@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Delete execution · {{ trade.symbol }} · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Delete this execution?</h1>
+      <p class="lede">
+        {{ trade.symbol }} {{ trade.get_direction_display }} · {{ trade.account.name }}
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Back to trade</a>
+  </div>
+
+  <div class="panel panel-narrow">
+    <dl class="detail-grid">
+      <div><dt>Time</dt><dd>{{ execution.executed_at|date:"Y-m-d H:i" }}</dd></div>
+      <div><dt>Type</dt><dd>{{ execution.get_entry_classification_display }}</dd></div>
+      <div><dt>Direction</dt><dd>{{ execution.get_deal_direction_display }}</dd></div>
+      <div><dt>Volume</dt><dd>{{ execution.volume }}</dd></div>
+      <div><dt>Price</dt><dd>{{ execution.price }}</dd></div>
+    </dl>
+
+    <p>
+      Deleting this manual execution removes it from the ledger and the trade's
+      state is recomputed. A deletion that leaves the remaining sequence
+      unreconcilable is refused. This cannot be undone, so re-enter the execution
+      by hand if it was deleted in error.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-actions">
+        <button type="submit" class="button button-danger">Delete execution</button>
+        <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Keep execution</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

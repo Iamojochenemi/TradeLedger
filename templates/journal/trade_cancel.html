@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Cancel {{ trade.symbol }} · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Cancel this trade?</h1>
+      <p class="lede">
+        {{ trade.symbol }} {{ trade.get_direction_display }} · {{ trade.account.name }}
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Back to trade</a>
+  </div>
+
+  <div class="panel panel-narrow">
+    <p>
+      Cancelling records that the plan was not taken. Nothing is deleted, and a
+      cancelled trade cannot receive executions.
+    </p>
+    <p class="muted">Current state: {{ lifecycle.state.label }}.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-actions">
+        <button type="submit" class="button button-danger">Cancel trade</button>
+        <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Keep trade</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

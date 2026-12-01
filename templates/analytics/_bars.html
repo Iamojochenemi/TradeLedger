@@ -1,0 +1,35 @@
+{% comment %}Net realised P&L per period, zero-centred.{% endcomment %}{% load analytics_ui %}<figure class="chart">
+  {% if chart.has_data %}
+    <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img">
+      <title>Net profit and loss by period, {{ currency }}</title>
+      <desc>
+        Column chart of realised net profit and loss per period, centred on zero.
+        The period labels and values are listed below the chart.
+      </desc>
+      <line class="chart-zero" x1="0" y1="{{ chart.zero_y }}" x2="{{ chart.width }}" y2="{{ chart.zero_y }}"></line>
+      {% for bar in chart.bars %}
+        <rect
+          class="{% if bar.positive %}chart-bar-pos{% else %}chart-bar-neg{% endif %}"
+          x="{{ bar.x }}" y="{{ bar.y }}"
+          width="{{ bar.width }}" height="{{ bar.height }}" rx="2">
+          <title>{{ bar.label }}: {{ bar.value|signed_money }} {{ currency }}</title>
+        </rect>
+      {% endfor %}
+    </svg>
+    <ul class="chart-axis">
+      {% for bar in chart.bars %}
+        <li{% if bar.positive %} class="is-positive"{% elif bar.value < 0 %} class="is-negative"{% endif %}>
+          <span class="chart-axis-label">{{ bar.label }}</span>
+          <span class="chart-axis-value">{{ bar.value|signed_money }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <figcaption>
+      {% if bar_count %}{{ bar_count }} period{{ bar_count|pluralize }} shown ({{ granularity }}){% if period_total > bar_count %}, most recent {% endif %}.{% endif %}
+      Net P&amp;L in {{ currency }}; bars above the line are profitable periods,
+      bars below are losing periods.
+    </figcaption>
+  {% else %}
+    <p class="muted">No closed trades with a close time in this range.</p>
+  {% endif %}
+</figure>

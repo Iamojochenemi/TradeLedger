@@ -1,0 +1,21 @@
+{% comment %}
+One form field, shared by every form in the project.
+
+Django already emits aria-invalid and aria-describedby pointing at
+"<id>_helptext" and "<id>_error", so the ids below must match those names or the
+attributes point at nothing.
+{% endcomment %}
+<div class="field{% if field.field.widget.input_type == 'checkbox' %} field-check{% endif %}{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">
+    {{ field.label }}{% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+  </label>
+  {{ field }}
+  {% if field.help_text %}
+    <p class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
+  {% endif %}
+  {% if field.errors %}
+    <ul class="error-list" id="{{ field.auto_id }}_error">
+      {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+</div>

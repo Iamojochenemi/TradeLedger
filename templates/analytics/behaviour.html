@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load analytics_ui %}
+
+{% block title %}Behaviour · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Process</p>
+      <h1>Behaviour</h1>
+      <p class="lede">
+        How trades were planned and executed: adherence, interventions,
+        mistakes and the emotional context you recorded. These counts are
+        independent of whether the trades made money.
+      </p>
+    </div>
+    <div class="button-row">
+      <a class="button button-quiet" href="{% url 'analytics:dashboard' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Dashboard</a>
+      <a class="button button-quiet" href="{% url 'analytics:overview' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Analytics</a>
+    </div>
+  </div>
+
+  {% include "analytics/_filters.html" %}
+
+  {% if filter_invalid %}
+    <p class="muted">Correct the filter above to see results.</p>
+  {% elif not rows %}
+    <div class="empty-state">
+      <h2>No journal data in this range</h2>
+      <p>
+        Behavioural analytics describe the trades you recorded, so there is
+        nothing to summarise yet for this account and date range.
+      </p>
+      <div class="button-row">
+        <a class="button" href="{% url 'trades:trade_executed_create' %}">Log executed trade</a>
+        <a class="button button-quiet" href="{{ request.path }}">Clear filters</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="stat-grid">
+      <div class="stat stat-wide">
+        <span class="stat-label">Plan adherence</span>
+        <span class="stat-value">{{ behaviour.plan_adherence|metric_value:"percent" }}</span>
+        <span class="stat-note">
+          {% if behaviour.plan_adherence.available %}
+            {{ behaviour.plan_followed }} followed / {{ behaviour.plan_not_followed }} not followed
+          {% else %}{{ behaviour.plan_adherence.reason }}{% endif %}
+        </span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Planned vs unplanned</span>
+        <span class="stat-value">{{ behaviour.planned_trades }} / {{ behaviour.unplanned_trades }}</span>
+        <span class="stat-note">{{ behaviour.total_trades }} journaled trades</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Setup usage</span>
+        <span class="stat-value">{{ behaviour.setup_usage|metric_value:"percent" }}</span>
+        <span class="stat-note">{{ behaviour.with_setup }} with a setup, {{ behaviour.without_setup }} without</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Setup adherence</span>
+        <span class="stat-value">{{ behaviour.setup_adherence|metric_value:"percent" }}</span>
+        <span class="stat-note">
+          {% if behaviour.setup_adherence.available %}
+            n = {{ behaviour.setup_adherence.sample_size }} setup-linked trades
+          {% else %}{{ behaviour.setup_adherence.reason }}{% endif %}
+        </span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Entry reasons written</span>
+        <span class="stat-value">{{ behaviour.entry_reason_recorded }}</span>
+        <span class="stat-note">of {{ behaviour.total_trades }} trades</span>
+      </div>
+    </div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Mistakes</h2>
+          <span class="muted">One count per recorded event</span>
+        </div>
+        {% include "analytics/_bars_list.html" with rows=mistake_rows empty_text="No mistakes recorded in this range." %}
+        {% if behaviour.other_mistake_notes %}
+          <p class="help">{{ behaviour.other_mistake_notes }} "other" mistake{{ behaviour.other_mistake_notes|pluralize }} include a written note.</p>
+        {% endif %}
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Interventions</h2>
+          <span class="muted">Changes made during a trade</span>
+        </div>
+        {% include "analytics/_bars_list.html" with rows=intervention_rows empty_text="No stop, target, size or manual interventions recorded." %}
+        <p class="help">
+          Stop-loss and take-profit changes are recorded manually; they are never
+          inferred from imported executions.
+        </p>
+      </div>
+    </div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Entry emotions</h2>
+          <span class="muted">Share of journaled trades</span>
+        </div>
+        {% include "analytics/_bars_list.html" with rows=emotion_rows empty_text="No entry emotions recorded in this range." %}
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Exit reasons</h2>
+          <span class="muted">Share of journaled trades</span>
+        </div>
+        {% include "analytics/_bars_list.html" with rows=exit_reason_rows empty_text="No exit reasons recorded in this range." %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Confidence at entry</h2>
+        <span class="muted">Self-recorded 1–5 scale</span>
+      </div>
+      {% include "analytics/_bars_list.html" with rows=confidence_rows empty_text="No confidence values recorded in this range." %}
+    </div>
+
+    <p class="help">
+      These metrics describe recorded process, not outcomes. A losing trade can
+      show perfect adherence, and a winner can contain several mistakes. Counts
+      from a handful of trades are observations, not patterns: check the sample
+      before drawing a conclusion.
+    </p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if object %}Edit {{ object.name }}{% else %}New setup{% endif %} · TradeLedger
+{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{% if object %}Edit setup{% else %}New trading setup{% endif %}</h1>
+      <p class="lede">
+        Setups are yours to define. Deactivating one keeps it attached to the
+        trades that already used it.
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'journal:setup_list' %}">Back to setups</a>
+  </div>
+
+  <form method="post" class="form-card" novalidate>
+    {% csrf_token %}
+
+    {% include "includes/form_errors.html" %}
+    {% include "includes/form_required_note.html" %}
+
+    <div class="field-grid">
+      {% for field in form %}
+        {% include "includes/form_field.html" %}
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button">
+        {% if object %}Save changes{% else %}Create setup{% endif %}
+      </button>
+      <a class="button button-quiet" href="{% url 'journal:setup_list' %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

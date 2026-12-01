@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Delete image · {{ trade.symbol }} · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Delete this image?</h1>
+      <p class="lede">
+        {{ trade.symbol }} {{ trade.get_direction_display }} · {{ trade.account.name }}
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Back to trade</a>
+  </div>
+
+  <div class="panel panel-narrow">
+    <figure class="attachment-card attachment-card-preview">
+      <img src="{{ attachment.file.url }}"
+           alt="{{ attachment.caption|default:attachment.original_filename }}">
+      <figcaption>
+        {% if attachment.caption %}<span>{{ attachment.caption }}</span>{% endif %}
+        <span class="muted">{{ attachment.original_filename }}</span>
+        <span class="muted">{{ attachment.get_stage_display }} · {{ attachment.file_size }} bytes</span>
+      </figcaption>
+    </figure>
+
+    <p>
+      The attachment record and its stored file are removed. The trade, its
+      executions, its events and your review are not affected. This cannot be
+      undone.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-actions">
+        <button type="submit" class="button button-danger">Delete image</button>
+        <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Keep image</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% comment %}
+Shared filter bar for the dashboard and analytics pages.
+Keeps a filtered view in the URL so it can be bookmarked and reset.
+{% endcomment %}
+<div class="filter-card">
+  <div class="filter-head">
+    <p class="filter-title">Filters</p>
+    <p class="filter-sub">These apply to every figure on this page.</p>
+  </div>
+
+  <form class="filter-bar" method="get" action="{{ request.path }}">
+    <div class="filter-grid">
+      {% for field in filter_form %}
+        <div class="field filter-field{% if field.errors %} has-error{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            <ul class="error-list" id="{{ field.auto_id }}_error">
+              {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="filter-actions">
+      <button class="button" type="submit">Apply filters</button>
+      <a class="button button-quiet" href="{{ request.path }}">Reset</a>
+    </div>
+  </form>
+
+  {% if filter_form.non_field_errors %}
+    <div class="form-errors" role="alert">
+      <ul>
+        {% for error in filter_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <p class="preset-row">
+    <span class="muted">Quick range</span>
+    {% for preset in presets %}
+      <a href="{{ request.path }}{% if preset.query %}?{{ preset.query }}{% endif %}">{{ preset.label }}</a>
+    {% endfor %}
+  </p>
+</div>

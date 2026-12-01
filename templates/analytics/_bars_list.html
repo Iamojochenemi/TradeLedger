@@ -1,0 +1,15 @@
+{% comment %}Counts as proportional horizontal bars (no chart library needed).{% endcomment %}{% if rows %}
+  <ul class="bar-list">
+    {% for row in rows %}
+      <li>
+        <span class="bar-list-label">{{ row.label }}</span>
+        <span class="bar-list-track" aria-hidden="true">
+          <span class="bar-list-fill" style="width: {{ row.bar }}%"></span>
+        </span>
+        <span class="bar-list-count">{{ row.count }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted">{{ empty_text|default:"Nothing recorded in this range." }}</p>
+{% endif %}

@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% load analytics_ui %}
+
+{% block title %}Trade journal · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Trade journal</h1>
+      <p class="lede">
+        Every trade is an episode. Its state is derived from the executions you
+        record, so it can never disagree with the ledger.
+      </p>
+    </div>
+    <div class="button-row">
+      <a class="button button-quiet" href="{% url 'trades:trade_plan_create' %}">Plan a trade</a>
+      <a class="button" href="{% url 'trades:trade_executed_create' %}">Log executed trade</a>
+    </div>
+  </div>
+
+  <div class="filter-card">
+    <div class="filter-head">
+      <p class="filter-title">
+        Filters{% if active_filter_count %}<span class="filter-count">{{ active_filter_count }}</span>{% endif %}
+      </p>
+      <p class="filter-sub">Search the journal, or narrow it by account, setup and date.</p>
+    </div>
+
+    <form class="filter-bar" method="get" action="{% url 'trades:trade_list' %}">
+      <div class="filter-grid">
+        <div class="field filter-field filter-field-wide filter-search">
+          <label for="id_q">Search</label>
+          <input type="search" name="q" id="id_q" value="{{ selected.q }}"
+                 placeholder="Symbol, setup, rationale or deal ticket">
+        </div>
+        <div class="field filter-field">
+          <label for="id_sort">Sort</label>
+          <select name="sort" id="id_sort">
+            {% for value, label in filter_form.fields.sort.choices %}
+              <option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field filter-field">
+          <label for="id_account">Account</label>
+          <select name="account" id="id_account">
+            <option value="">All accounts</option>
+            {% for account in filter_form.fields.account.queryset %}
+              <option value="{{ account.pk }}"
+                {% if selected.account == account.pk|stringformat:"s" %}selected{% endif %}>
+                {{ account.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field filter-field">
+          <label for="id_setup">Setup</label>
+          <select name="setup" id="id_setup">
+            <option value="">All setups</option>
+            {% for setup in filter_form.fields.setup.queryset %}
+              <option value="{{ setup.pk }}"
+                {% if selected.setup == setup.pk|stringformat:"s" %}selected{% endif %}>
+                {{ setup.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field filter-field">
+          <label for="id_direction">Direction</label>
+          <select name="direction" id="id_direction">
+            {% for value, label in filter_form.fields.direction.choices %}
+              <option value="{{ value }}" {% if selected.direction == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field filter-field">
+          <label for="id_state">State</label>
+          <select name="state" id="id_state">
+            {% for value, label in filter_form.fields.state.choices %}
+              <option value="{{ value }}" {% if selected.state == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field filter-field">
+          <label for="id_start">From</label>
+          <input type="date" name="start" id="id_start" value="{{ selected.start }}">
+        </div>
+        <div class="field filter-field">
+          <label for="id_end">To</label>
+          <input type="date" name="end" id="id_end" value="{{ selected.end }}">
+        </div>
+        <div class="filter-actions">
+          <button class="button" type="submit">Apply filters</button>
+          {% if filters_active %}
+            <a class="button button-quiet" href="{% url 'trades:trade_list' %}">Clear</a>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+
+    {% if filters_invalid %}
+      <div class="form-errors" role="alert">
+        <ul>
+          {% for error in filter_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+          {% for field in filter_form %}
+            {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <p class="preset-row">
+      <span class="muted">Quick range</span>
+      {% for preset in presets %}
+        <a href="{% url 'trades:trade_list' %}{% if preset.query %}?{{ preset.query }}{% endif %}"
+           {% if preset.is_active %}aria-current="true"{% endif %}>{{ preset.label }}</a>
+      {% endfor %}
+    </p>
+  </div>
+
+  {% if rows %}
+    <p class="result-count">
+      {{ total_count }} trade{{ total_count|pluralize }}
+      {% if filters_active %}matching these filters{% endif %}
+      · page {{ page_obj.number }} of {{ paginator.num_pages }}
+    </p>
+
+    <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">
+            <a href="{% querystring sort=next_date_sort %}" class="sort-link">Journal date
+              {% if sort == "-created_at" %}<span aria-hidden="true">↓</span>{% elif sort == "created_at" %}<span aria-hidden="true">↑</span>{% endif %}
+            </a>
+          </th>
+          <th scope="col">
+            <a href="{% querystring sort=next_symbol_sort %}" class="sort-link">Symbol
+              {% if sort == "symbol" %}<span aria-hidden="true">↑</span>{% elif sort == "-symbol" %}<span aria-hidden="true">↓</span>{% endif %}
+            </a>
+          </th>
+          <th scope="col">Direction</th>
+          <th scope="col">Timeframe</th>
+          <th scope="col">
+            <a href="{% querystring sort=next_account_sort %}" class="sort-link">Account
+              {% if sort == "account__name" %}<span aria-hidden="true">↑</span>{% elif sort == "-account__name" %}<span aria-hidden="true">↓</span>{% endif %}
+            </a>
+          </th>
+          <th scope="col">Setup</th>
+          <th scope="col" class="numeric">Net P&amp;L</th>
+          <th scope="col" class="numeric">R</th>
+          <th scope="col">State</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="muted">{{ row.trade.created_at|date:"Y-m-d" }}</td>
+            <td>
+              <a href="{% url 'trades:trade_detail' row.trade.pk %}"><strong>{{ row.trade.symbol }}</strong></a>
+            </td>
+            <td>{{ row.trade.get_direction_display }}</td>
+            <td>{{ row.trade.timeframe }}</td>
+            <td>{{ row.trade.account.name }}</td>
+            <td>{{ row.trade.setup.name|default:"—" }}</td>
+            <td class="numeric{% if row.financials.net_pnl < 0 %} is-negative{% elif row.financials.net_pnl > 0 %} is-positive{% endif %}">
+              {% if row.financials.execution_count %}
+                {{ row.financials.net_pnl|signed_money }} {{ row.financials.currency }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td class="numeric">
+              {% if row.financials.r_multiple is not None %}
+                {{ row.financials.r_multiple|r_multiple }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td>
+              <span class="pill pill-{{ row.lifecycle.state.value|lower }}">{{ row.lifecycle.state.label }}</span>
+              {% if row.financials.outcome %}
+                <span class="pill pill-{{ row.financials.outcome.value|lower }}">{{ row.financials.outcome.value|title }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Journal pages">
+        {% if page_obj.has_previous %}
+          <a class="button button-quiet" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
+        {% endif %}
+        <span class="muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="button button-quiet" href="{% querystring page=page_obj.next_page_number %}">Next</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% elif filters_active %}
+    <div class="empty-state">
+      <h2>No trades match these filters</h2>
+      <p>
+        Nothing in the journal matches the search and filters you applied.
+        Widen the date range or clear the filters to see everything again.
+      </p>
+      <a class="button" href="{% url 'trades:trade_list' %}">Clear filters</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h2>No trades yet</h2>
+      <p>
+        Plan a trade before the session, or log one you have already executed.
+        Recorded fills build the lifecycle automatically.
+      </p>
+      <div class="button-row">
+        <a class="button button-quiet" href="{% url 'trades:trade_plan_create' %}">Plan a trade</a>
+        <a class="button" href="{% url 'trades:trade_executed_create' %}">Log executed trade</a>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

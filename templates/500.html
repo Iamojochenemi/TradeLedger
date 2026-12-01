@@ -1,0 +1,22 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong · TradeLedger</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <main class="shell" id="main" style="padding-top: 48px;">
+    <div class="empty-state">
+      <h1>Something went wrong</h1>
+      <p>
+        TradeLedger hit an unexpected error while handling this page, so the
+        action may not have been applied.
+      </p>
+      <p>Reload the page, or return to the dashboard and try again.</p>
+      <a class="button" href="/">Go to the dashboard</a>
+    </div>
+  </main>
+</body>
+</html>

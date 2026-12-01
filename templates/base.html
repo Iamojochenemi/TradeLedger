@@ -1,0 +1,63 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1727">
+  <title>{% block title %}TradeLedger{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{% url 'analytics:dashboard' %}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M22 19V8"/>
+          </svg>
+        </span>
+        <span>TradeLedger<span class="brand-sub">Trading journal</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="{% url 'analytics:dashboard' %}"
+           class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}"
+           {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+        <a href="{% url 'trades:trade_list' %}"
+           class="{% if request.resolver_match.namespace == 'trades' %}is-active{% endif %}"
+           {% if request.resolver_match.namespace == 'trades' %}aria-current="page"{% endif %}>Journal</a>
+        <a href="{% url 'accounts:list' %}"
+           class="{% if request.resolver_match.namespace == 'accounts' %}is-active{% endif %}"
+           {% if request.resolver_match.namespace == 'accounts' %}aria-current="page"{% endif %}>Accounts</a>
+        <a href="{% url 'journal:setup_list' %}"
+           class="{% if request.resolver_match.namespace == 'journal' %}is-active{% endif %}"
+           {% if request.resolver_match.namespace == 'journal' %}aria-current="page"{% endif %}>Setups</a>
+        <a href="{% url 'imports:list' %}"
+           class="{% if request.resolver_match.namespace == 'imports' %}is-active{% endif %}"
+           {% if request.resolver_match.namespace == 'imports' %}aria-current="page"{% endif %}>Imports</a>
+        <a href="{% url 'analytics:overview' %}"
+           class="{% if request.resolver_match.url_name == 'overview' or request.resolver_match.url_name == 'behaviour' %}is-active{% endif %}"
+           {% if request.resolver_match.url_name == 'overview' or request.resolver_match.url_name == 'behaviour' %}aria-current="page"{% endif %}>Analytics</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="main" tabindex="-1">
+    {% if messages %}
+      <ul class="messages" role="status" aria-live="polite">
+        {% for message in messages %}
+          <li class="message message-{{ message.tags|default:'info' }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">Local-first trading journal. All data stays on this machine.</div>
+  </footer>
+</body>
+</html>

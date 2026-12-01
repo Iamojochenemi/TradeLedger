@@ -1,0 +1,57 @@
+{% comment %}
+Cumulative realised net P&L across closed trades, in close-time order.
+Starts at zero: this is the shape of realised equity change, not a balance.
+{% endcomment %}{% load analytics_ui %}<figure class="chart">
+  {% if chart.has_data %}
+    {% with last_point=chart.points|last %}
+    <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img">
+      <title>Cumulative net profit and loss, {{ currency }}</title>
+      <desc>
+        Equity curve across {{ chart.points|length }} closed trade{{ chart.points|length|pluralize }},
+        starting at zero and ending at {{ last_point.value|signed_money }} {{ currency }}.
+        Lowest {{ chart.low|signed_money }}, highest {{ chart.high|signed_money }}.
+      </desc>
+      <line class="chart-zero" x1="0" y1="{{ chart.zero_y }}" x2="{{ chart.width }}" y2="{{ chart.zero_y }}"></line>
+      <path class="chart-area" d="{{ chart.area_path }}"></path>
+      <path class="chart-line" d="{{ chart.line_path }}"></path>
+    </svg>
+    <figcaption>
+      Cumulative net P&amp;L in {{ currency }} over {{ chart.points|length }} closed trade{{ chart.points|length|pluralize }},
+      from 0 to {{ last_point.value|signed_money }}.
+      Range {{ chart.low|signed_money }} to {{ chart.high|signed_money }}.
+    </figcaption>
+    <details class="chart-data">
+      <summary>Show the trades behind this curve</summary>
+      <table class="data-table table-compact">
+        <caption class="visually-hidden">
+          Closed trades in curve order, with net and cumulative P&amp;L in {{ currency }}.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Trade</th>
+            <th scope="col">Closed</th>
+            <th scope="col" class="numeric">Net P&amp;L</th>
+            <th scope="col" class="numeric">Cumulative</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for point in report.equity_curve %}
+            <tr>
+              <td><a href="{% url 'trades:trade_detail' point.trade_id %}">#{{ point.trade_id }}</a></td>
+              <td>{{ point.close_time|date:"Y-m-d H:i" }}</td>
+              <td class="numeric{% if point.net_pnl < 0 %} is-negative{% elif point.net_pnl > 0 %} is-positive{% endif %}">
+                {{ point.net_pnl|signed_money }}
+              </td>
+              <td class="numeric{% if point.cumulative < 0 %} is-negative{% elif point.cumulative > 0 %} is-positive{% endif %}">
+                {{ point.cumulative|signed_money }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+    {% endwith %}
+  {% else %}
+    <p class="muted">No closed trades in this range, so there is no equity curve yet.</p>
+  {% endif %}
+</figure>

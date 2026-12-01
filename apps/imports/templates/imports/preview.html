@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load tz %}
+
+{% block title %}Preview import · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{{ batch.account.name }}</p>
+      <h1>
+        Preview {{ batch.original_filename }}
+        <span class="pill pill-{{ batch.status|lower }}">{{ batch.get_status_display }}</span>
+      </h1>
+      <p class="lede">
+        Rebuilt from the retained file on every request. Nothing is written until
+        you commit.
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'imports:detail' batch.pk %}">Back to batch</a>
+  </div>
+
+  {% if preview.error %}
+    <div class="form-errors" role="alert">
+      <strong>This file cannot be committed.</strong>
+      <p>{{ preview.error }}</p>
+    </div>
+  {% else %}
+    <section class="panel">
+      <h2>Summary</h2>
+      <dl class="detail-grid">
+        <div><dt>Data rows</dt><dd>{{ preview.records_detected }}</dd></div>
+        <div><dt>Valid deals</dt><dd>{{ preview.valid_records }}</dd></div>
+        <div><dt>Invalid rows</dt><dd>{{ preview.invalid_records }}</dd></div>
+        <div><dt>Duplicate deals</dt><dd>{{ preview.duplicate_records }}</dd></div>
+        <div><dt>Position groups</dt><dd>{{ preview.groups|length }}</dd></div>
+        <div><dt>Ready to commit</dt><dd>{{ preview.trades_expected }} trades · {{ preview.executions_expected }} executions</dd></div>
+      </dl>
+
+      {% if preview.duplicate_records %}
+        <p class="muted">
+          Duplicate deal tickets already in {{ batch.account.name }} or repeated in
+          this file are skipped: {{ preview.duplicate_tickets|slice:":10"|join:", " }}{% if preview.duplicate_records > 10 %} and {{ preview.duplicate_records|add:"-10" }} more{% endif %}.
+        </p>
+      {% endif %}
+    </section>
+
+    {% if preview.warnings %}
+      <section class="panel">
+        <h2>Warnings and conflicts</h2>
+        <ul>
+          {% for warning in preview.warnings %}<li>{{ warning }}</li>{% endfor %}
+        </ul>
+        <p class="muted">
+          Overlapping manual trades are not merged or changed. Exclude a group if
+          the overlap means it is already journaled by hand.
+        </p>
+      </section>
+    {% endif %}
+
+    <form method="post" action="{% url 'imports:commit' batch.pk %}" class="form-card form-card-wide">
+      {% csrf_token %}
+
+      <div class="field">
+        <label for="id_timeframe">Timeframe for this import</label>
+        <select name="timeframe" id="id_timeframe" required>
+          <option value="">Choose timeframe</option>
+          {% for value, label in timeframes %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+        <p class="help">
+          MT5 deal exports do not record a timeframe. The choice applies to every
+          trade created from this batch.
+        </p>
+      </div>
+
+      {% if preview.groups %}
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">Exclude</span></th>
+              <th scope="col">Group</th>
+              <th scope="col">Symbol</th>
+              <th scope="col">Window (UTC)</th>
+              <th scope="col" class="numeric">Deals</th>
+              <th scope="col" class="numeric">Entry / exit</th>
+              <th scope="col">State</th>
+              <th scope="col">Reconciliation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in preview.groups %}
+              <tr>
+                <td>
+                  <input type="checkbox" name="exclude" value="{{ row.group.key }}"
+                         id="exclude_{{ forloop.counter }}"
+                         {% if not row.group.is_executable %}disabled{% endif %}>
+                </td>
+                <td>
+                  <label for="exclude_{{ forloop.counter }}">{{ row.group.key }}</label>
+                  <div class="muted">{{ row.group.tickets|join:", " }}</div>
+                </td>
+                <td>{{ row.group.symbol }} · {{ row.group.direction }}</td>
+                <td>
+                  {{ row.group.start|timezone:"UTC"|date:"Y-m-d H:i:s" }}<br>
+                  {{ row.group.end|timezone:"UTC"|date:"Y-m-d H:i:s" }}
+                </td>
+                <td class="numeric">{{ row.group.deal_count }}</td>
+                <td class="numeric">{{ row.group.entry_volume }} / {{ row.group.exit_volume }}</td>
+                <td>
+                  {% if row.group.is_closed %}Closed{% else %}Open{% endif %}
+                  {% if row.group.is_reversal %}<br><span class="muted">reversal</span>{% endif %}
+                </td>
+                <td>
+                  {{ row.status_label }}
+                  {% if row.overlapping_trade_ids %}
+                    <div class="muted">
+                      Manual: {% for trade_id in row.overlapping_trade_ids %}#{{ trade_id }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    </div>
+                  {% endif %}
+                  {% if row.group.unsupported_reason %}
+                    <div class="muted">{{ row.group.unsupported_reason }}</div>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="help">
+          Check a group to exclude it. Excluded groups are not attributed to this
+          batch; the retained file still contains them.
+        </p>
+      {% else %}
+        <p class="muted">This file has no position groups left to commit.</p>
+      {% endif %}
+
+      <p class="section-note">
+        Committing writes these trades and executions into the journal in one
+        step. There is no undo from this page, so check the groups above first.
+      </p>
+
+      <div class="form-actions">
+        <button type="submit" class="button">Commit import</button>
+        <a class="button button-quiet" href="{% url 'imports:detail' batch.pk %}">Cancel</a>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

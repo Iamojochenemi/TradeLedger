@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if object %}Edit {{ object.name }}{% else %}New account{% endif %} · TradeLedger
+{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{% if object %}Edit account{% else %}New trading account{% endif %}</h1>
+      <p class="lede">
+        {% if object %}
+          Update the account details and the broker time configuration used to
+          interpret imported timestamps.
+        {% else %}
+          An account groups its own trades, executions and import history; nothing
+          is shared between accounts.
+        {% endif %}
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'accounts:list' %}">Back to accounts</a>
+  </div>
+
+  <form method="post" class="form-card" novalidate>
+    {% csrf_token %}
+
+    {% include "includes/form_errors.html" %}
+    {% include "includes/form_required_note.html" %}
+
+    {% if form.currency_locked %}
+      <p class="note" role="note">
+        This account already has recorded executions, so its currency is locked.
+        Its trades and import history are denominated in
+        {{ object.account_currency }}.
+      </p>
+    {% endif %}
+
+    <div class="field-grid">
+      {% for field in form %}
+        {% include "includes/form_field.html" %}
+      {% endfor %}
+    </div>
+
+    <datalist id="broker-timezone-options">
+      {% for zone in timezone_options %}<option value="{{ zone }}"></option>{% endfor %}
+    </datalist>
+
+    <div class="form-actions">
+      <button type="submit" class="button">
+        {% if object %}Save changes{% else %}Create account{% endif %}
+      </button>
+      <a class="button button-quiet" href="{% url 'accounts:list' %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

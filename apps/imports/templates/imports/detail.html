@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}{{ batch.original_filename }} · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{{ batch.account.name }}</p>
+      <h1>
+        {{ batch.original_filename }}
+        <span class="pill pill-{{ batch.status|lower }}">{{ batch.get_status_display }}</span>
+      </h1>
+      <p class="lede">
+        Uploaded {{ batch.created_at|date:"Y-m-d H:i" }}
+        {% if batch.parser_identifier %} · {{ batch.parser_identifier }} {{ batch.parser_version }}{% endif %}
+      </p>
+    </div>
+    <div class="button-row">
+      {% if batch.status == "PENDING" or batch.status == "PARSED" or batch.status == "PREVIEWED" or batch.status == "FAILED" %}
+        <a class="button" href="{% url 'imports:parse' batch.pk %}">
+          {% if batch.status == "PARSED" or batch.status == "PREVIEWED" %}Re-parse{% elif batch.status == "FAILED" %}Try parsing again{% else %}Parse rows{% endif %}
+        </a>
+      {% endif %}
+      {% if batch.status == "PARSED" or batch.status == "PREVIEWED" %}
+        <a class="button" href="{% url 'imports:preview' batch.pk %}">Preview &amp; commit</a>
+      {% endif %}
+      {% if batch.status == "PARSED" or batch.status == "PREVIEWED" or batch.status == "COMMITTED" %}
+        <a class="button button-quiet" href="{% url 'imports:sample' batch.pk %}">Download sample CSV</a>
+      {% endif %}
+      <a class="button button-quiet" href="{% url 'imports:list' %}">All batches</a>
+    </div>
+  </div>
+
+  {% if batch.errors %}
+    <div class="form-errors" role="alert">
+      <strong>Import errors</strong>
+      <ul>
+        {% for error in batch.errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <section class="panel">
+    <h2>File</h2>
+    <dl class="detail-grid">
+      <div><dt>File</dt><dd>{{ batch.original_filename }}</dd></div>
+      <div><dt>Encoding</dt><dd>{{ batch.encoding|default:"—" }}</dd></div>
+      <div><dt>Checksum</dt><dd>{{ batch.checksum|slice:":12" }}…</dd></div>
+      <div><dt>Header preview</dt><dd>{{ batch.header_preview|default:"—" }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Parse result</h2>
+    <dl class="detail-grid">
+      <div><dt>Data rows</dt><dd>{{ batch.total_rows }}</dd></div>
+      <div><dt>Parsed</dt><dd>{{ batch.rows_parsed }}</dd></div>
+      <div><dt>Failed or skipped</dt><dd>{{ batch.rows_failed }}</dd></div>
+    </dl>
+
+    {% if batch.first_sample_row %}
+      <h3>First staged row</h3>
+      <dl class="detail-grid">
+        {% for name, value in batch.first_sample_row.items %}
+          <div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+      </dl>
+    {% elif batch.status == "PENDING" %}
+      <p class="muted">This file has not been parsed yet.</p>
+    {% endif %}
+  </section>
+
+  {% if batch.status == "COMMITTED" %}
+    <section class="panel">
+      <h2>Commit result</h2>
+      <dl class="detail-grid">
+        <div><dt>Records processed</dt><dd>{{ batch.records_processed }}</dd></div>
+        <div><dt>Trades created</dt><dd>{{ batch.trades_created }}</dd></div>
+        <div><dt>Executions created</dt><dd>{{ batch.executions_created }}</dd></div>
+        <div><dt>Duplicates skipped</dt><dd>{{ batch.duplicates_skipped }}</dd></div>
+        <div><dt>Failed or unsupported</dt><dd>{{ batch.failed_records }}</dd></div>
+      </dl>
+      <p class="muted">
+        This batch is the attribution record for the executions it created.
+      </p>
+    </section>
+  {% endif %}
+
+  {% if batch.warnings %}
+    <section class="panel">
+      <h2>Warnings</h2>
+      <ul>
+        {% for warning in batch.warnings %}<li>{{ warning }}</li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

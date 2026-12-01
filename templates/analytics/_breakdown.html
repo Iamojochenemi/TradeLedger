@@ -1,0 +1,59 @@
+{% comment %}
+One breakdown table. Groups are identical metric structures, so the same
+columns work for symbol, setup, direction, timeframe, account and period.
+{% endcomment %}{% load analytics_ui %}<div class="panel">
+  <div class="panel-head">
+    <h2>{{ title }}</h2>
+    <span class="muted">{{ breakdown.groups|length }} group{{ breakdown.groups|length|pluralize }}</span>
+  </div>
+
+  {% if breakdown.groups %}
+    <table class="data-table table-compact">
+      <thead>
+        <tr>
+          <th scope="col">{{ item_label|default:"Group" }}</th>
+          <th scope="col" class="numeric">Trades</th>
+          <th scope="col" class="numeric">W / L / BE</th>
+          <th scope="col" class="numeric">Win rate</th>
+          <th scope="col" class="numeric">Net P&amp;L</th>
+          <th scope="col" class="numeric">Expectancy</th>
+          <th scope="col" class="numeric">Profit factor</th>
+          <th scope="col" class="numeric">Avg R</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for group in breakdown.groups %}
+          <tr>
+            <td><strong>{{ group.label }}</strong></td>
+            <td class="numeric">{{ group.metrics.overall.closed_trades }}</td>
+            <td class="numeric">{{ group.metrics.overall.wins }} / {{ group.metrics.overall.losses }} / {{ group.metrics.overall.breakevens }}</td>
+            <td class="numeric">
+              {{ group.metrics.directional.win_rate|metric_value:"percent" }}
+              {% if group.metrics.directional.win_rate.available %}
+                <span class="muted">(n={{ group.metrics.directional.win_rate.sample_size }})</span>
+              {% endif %}
+            </td>
+            <td class="numeric {{ group.metrics.overall.net_pnl|value_class }}">{{ group.metrics.overall.net_pnl|signed_money }}</td>
+            <td class="numeric">{{ group.metrics.overall.expectancy|metric_value:"signed_money" }}</td>
+            <td class="numeric">{{ group.metrics.overall.profit_factor|metric_value:"ratio" }}</td>
+            <td class="numeric">
+              {{ group.metrics.directional.average_r|metric_value:"r" }}
+              {% if group.metrics.directional.average_r.available %}
+                <span class="muted">(n={{ group.metrics.directional.average_r.sample_size }})</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No closed trades in this group.</p>
+  {% endif %}
+
+  {% if breakdown.excluded_reversals %}
+    <p class="help">
+      {{ breakdown.excluded_reversals }} closed reversal episode{{ breakdown.excluded_reversals|pluralize }}
+      excluded from this breakdown by default.
+    </p>
+  {% endif %}
+</div>

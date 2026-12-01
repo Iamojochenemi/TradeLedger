@@ -1,0 +1,12 @@
+{% comment %}
+One metric card. `kind` selects the formatter: money, signed_money, percent,
+ratio, r, number or duration. An unavailable metric shows why instead of a zero.
+{% endcomment %}{% load analytics_ui %}<div class="metric">
+  <span class="metric-label">{{ label }}</span>
+  <span class="metric-value{% if metric.value|is_negative %} is-negative{% endif %}">{{ metric|metric_value:kind }}</span>
+  {% if metric.available and metric.sample_size %}
+    <span class="metric-note">n = {{ metric.sample_size }}</span>
+  {% elif metric.reason %}
+    <span class="metric-note">{{ metric.reason }}</span>
+  {% endif %}
+</div>

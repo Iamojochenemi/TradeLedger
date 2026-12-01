@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load analytics_ui %}
+
+{% block title %}Analytics · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Performance</p>
+      <h1>Analytics</h1>
+      <p class="lede">
+        Closed-trade performance, drawdown, R metrics and every breakdown. Only
+        valid closed trades are measured; sample sizes are shown next to rates.
+      </p>
+    </div>
+    <div class="button-row">
+      <a class="button button-quiet" href="{% url 'analytics:dashboard' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Dashboard</a>
+      <a class="button button-quiet" href="{% url 'analytics:behaviour' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Behaviour</a>
+    </div>
+  </div>
+
+  {% include "analytics/_filters.html" %}
+
+  {% if filter_invalid %}
+    <p class="muted">Correct the filter above to see results.</p>
+  {% elif not rows %}
+    <div class="empty-state">
+      <h2>Nothing to analyse in this range</h2>
+      <p>
+        No trades were recorded for this account and date range. Widen the range
+        or log more trades.
+      </p>
+      <a class="button button-quiet" href="{{ request.path }}">Clear filters</a>
+    </div>
+  {% elif not sections %}
+    <div class="empty-state">
+      <h2>No closed trades in this range</h2>
+      <p>
+        Performance metrics need closed trades. Open, partially exited, planned
+        and cancelled trades are visible in the journal and in the process
+        analytics.
+      </p>
+    </div>
+  {% else %}
+    {% for section in sections %}
+      <section class="report-section">
+        <div class="section-head">
+          <h2>{{ section.currency }} performance</h2>
+          <span class="muted">Reporting currency of the accounts in this section</span>
+        </div>
+
+        {% include "analytics/_kpis.html" with report=section.report currency=section.currency %}
+
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Equity curve</h2>
+              <span class="muted">Cumulative realised P&amp;L</span>
+            </div>
+            {% include "analytics/_equity.html" with chart=section.equity currency=section.currency report=section.report %}
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>P&amp;L by {{ granularity }}</h2>
+              <span class="muted">Net realised</span>
+            </div>
+            {% include "analytics/_bars.html" with chart=section.period_bars currency=section.currency bar_count=section.bar_count period_total=section.period_total %}
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          {% include "analytics/_breakdown.html" with breakdown=section.report.by_direction title="Direction" item_label="Direction" %}
+          {% include "analytics/_breakdown.html" with breakdown=section.report.by_symbol title="Symbol" item_label="Symbol" %}
+        </div>
+        <div class="panel-grid">
+          {% include "analytics/_breakdown.html" with breakdown=section.report.by_setup title="Setup" item_label="Setup" %}
+          {% include "analytics/_breakdown.html" with breakdown=section.report.by_timeframe title="Timeframe" item_label="Timeframe" %}
+        </div>
+
+        {% include "analytics/_breakdown.html" with breakdown=section.report.by_account title="Account" item_label="Account" %}
+        {% include "analytics/_breakdown.html" with breakdown=section.report.by_period title="Performance by period" item_label="Period" %}
+      </section>
+    {% endfor %}
+
+    <p class="help">
+      Rates exclude breakeven trades from the denominator and report the sample
+      they used. Drawdown is an absolute amount in the reporting currency: no
+      starting balance is assumed. Reversal episodes stay in financial totals but
+      are excluded from directional win rate, R metrics and the direction
+      breakdown. Currencies are never combined into one total.
+    </p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% comment %}Headline KPIs for one currency report.{% endcomment %}{% load analytics_ui %}<div class="stat-grid">
+  <div class="stat stat-wide">
+    <span class="stat-label">Net P&amp;L ({{ currency }})</span>
+    <span class="stat-value {{ report.overall.net_pnl|value_class }}">{{ report.overall.net_pnl|signed_money }}</span>
+    <span class="stat-note">{{ report.overall.closed_trades }} closed trade{{ report.overall.closed_trades|pluralize }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Wins / losses / BE</span>
+    <span class="stat-value">{{ report.overall.wins }} / {{ report.overall.losses }} / {{ report.overall.breakevens }}</span>
+    <span class="stat-note">from {{ report.overall.closed_trades }} closed</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Win rate</span>
+    <span class="stat-value">{{ report.directional.win_rate|metric_value:"percent" }}</span>
+    <span class="stat-note">
+      {% if report.directional.win_rate.available %}
+        n = {{ report.directional.win_rate.sample_size }} decided trades
+      {% else %}{{ report.directional.win_rate.reason }}{% endif %}
+    </span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Profit factor</span>
+    <span class="stat-value">{{ report.overall.profit_factor|metric_value:"ratio" }}</span>
+    <span class="stat-note">
+      {% if report.overall.profit_factor.available %}
+        gross {{ report.overall.gross_profit|money }} / {{ report.overall.gross_loss|money }}
+      {% else %}{{ report.overall.profit_factor.reason }}{% endif %}
+    </span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Expectancy</span>
+    <span class="stat-value">{{ report.overall.expectancy|metric_value:"signed_money" }}</span>
+    <span class="stat-note">per closed trade, {{ currency }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Average R</span>
+    <span class="stat-value">{{ report.directional.average_r|metric_value:"r" }}</span>
+    <span class="stat-note">
+      {% if report.directional.average_r.available %}
+        total {{ report.directional.total_r|metric_value:"r" }}
+      {% else %}{{ report.directional.average_r.reason }}{% endif %}
+    </span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Max drawdown</span>
+    <span class="stat-value">{{ report.overall.max_drawdown|metric_value:"money" }}</span>
+    <span class="stat-note">absolute, {{ currency }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Average duration</span>
+    <span class="stat-value">{{ report.overall.average_duration|metric_value:"duration" }}</span>
+    <span class="stat-note">
+      {% if report.overall.average_duration.available %}
+        n = {{ report.overall.average_duration.sample_size }}
+      {% else %}{{ report.overall.average_duration.reason }}{% endif %}
+    </span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Longest streaks</span>
+    <span class="stat-value">{{ report.overall.winning_streak|metric_value }} / {{ report.overall.losing_streak|metric_value }}</span>
+    <span class="stat-note">win / loss runs</span>
+  </div>
+</div>
+
+<details class="sample-counts">
+  <summary>Sample and lifecycle counts</summary>
+  <ul class="inline-list">
+    <li><strong>{{ report.sample.total_trades }}</strong> trades in range</li>
+    <li><strong>{{ report.sample.closed_trades }}</strong> closed</li>
+    <li><strong>{{ report.sample.open_trades }}</strong> open or partially exited</li>
+    <li><strong>{{ report.sample.planned_trades }}</strong> planned</li>
+    <li><strong>{{ report.sample.cancelled_trades }}</strong> cancelled</li>
+    <li><strong>{{ report.sample.invalid_trades }}</strong> invalid sequences</li>
+    <li><strong>{{ report.sample.closed_reversals }}</strong> closed reversal episodes</li>
+  </ul>
+  <p class="help">
+    Only valid closed trades contribute to financial performance. Reversal
+    episodes stay in financial totals but are excluded from win rate, R metrics
+    and the direction breakdown. This report does not mix account currencies.
+  </p>
+</details>

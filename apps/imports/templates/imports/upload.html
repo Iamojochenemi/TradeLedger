@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Upload import · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Upload import file</h1>
+      <p class="lede">
+        The file is retained exactly as uploaded so its structure can be re-read
+        later. Up to 2 MiB of CSV or plain text.
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'imports:list' %}">Back to imports</a>
+  </div>
+
+  {% if not has_accounts %}
+    <div class="form-errors" role="alert">
+      <strong>No trading account exists yet.</strong>
+      <p>
+        Imports are recorded against an account, so create one before uploading:
+        <a href="{% url 'accounts:create' %}">create a trading account</a>.
+      </p>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="form-card" novalidate>
+    {% csrf_token %}
+
+    {% include "includes/form_errors.html" %}
+    {% include "includes/form_required_note.html" %}
+
+    <div class="field-grid">
+      {% include "includes/form_field.html" with field=form.account %}
+      {% include "includes/form_field.html" with field=form.file %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button">Upload and probe</button>
+      <a class="button button-quiet" href="{% url 'imports:list' %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

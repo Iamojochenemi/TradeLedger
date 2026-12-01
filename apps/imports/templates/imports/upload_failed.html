@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Upload failed · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{{ batch.account.name }}</p>
+      <h1>Upload could not be completed</h1>
+      <p class="lede">{{ batch.original_filename }}</p>
+    </div>
+    <a class="button button-quiet" href="{% url 'imports:list' %}">Back to imports</a>
+  </div>
+
+  <div class="form-errors" role="alert">
+    <strong>This file could not be read.</strong>
+    <ul>
+      {% for error in batch.errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  </div>
+
+  <div class="button-row">
+    <a class="button" href="{% url 'imports:upload' %}">Try another file</a>
+    <a class="button button-quiet" href="{% url 'imports:detail' batch.pk %}">View batch</a>
+  </div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% comment %}
+Error summary shown above a form. Field errors also render beside their field;
+this block gives one place to see everything and links to each control.
+{% endcomment %}
+{% if form.errors %}
+  <div class="form-errors" role="alert">
+    <p>Please correct the following:</p>
+    <ul>
+      {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+      {% for field in form %}
+        {% for error in field.errors %}
+          <li><a href="#{{ field.auto_id }}">{{ field.label }}</a>: {{ error }}</li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}

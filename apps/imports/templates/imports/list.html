@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Imports · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Import batches</h1>
+      <p class="lede">
+        Upload an MT5 export, reconcile it against the journal, then commit it.
+        A commit is all-or-nothing.
+      </p>
+    </div>
+    <a class="button" href="{% url 'imports:upload' %}">Upload file</a>
+  </div>
+
+  {% if batches %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col">Account</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="numeric">Rows</th>
+          <th scope="col" class="numeric">Parsed</th>
+          <th scope="col">Created</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for batch in batches %}
+          <tr>
+            <td>
+              <a href="{% url 'imports:detail' batch.pk %}"><strong>{{ batch.original_filename }}</strong></a>
+            </td>
+            <td>{{ batch.account.name }}</td>
+            <td>
+              <span class="pill pill-{{ batch.status|lower }}">{{ batch.get_status_display }}</span>
+            </td>
+            <td class="numeric">{{ batch.total_rows }}</td>
+            <td class="numeric">
+              {{ batch.rows_parsed }}{% if batch.rows_failed %} <span class="muted">/ {{ batch.rows_failed }} skipped</span>{% endif %}
+            </td>
+            <td>{{ batch.created_at|date:"Y-m-d H:i" }}</td>
+            <td class="row-actions">
+              <a href="{% url 'imports:detail' batch.pk %}">View</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <h2>No import batches yet</h2>
+      <p>
+        Upload a CSV export to parse, reconcile and commit its history.
+      </p>
+      <a class="button" href="{% url 'imports:upload' %}">Upload a file</a>
+    </div>
+  {% endif %}
+{% endblock %}

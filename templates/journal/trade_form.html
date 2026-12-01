@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if mode == "executed" %}Log an executed trade{% elif mode == "edit" %}Edit {{ trade.symbol }}{% else %}Plan a trade{% endif %} · TradeLedger
+{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>
+        {% if mode == "executed" %}
+          Log an executed trade
+        {% elif mode == "edit" %}
+          Edit trade
+        {% else %}
+          Plan a trade
+        {% endif %}
+      </h1>
+      <p class="lede">
+        {% if mode == "executed" %}
+          Record a trade you already took. The first entry is recorded with it;
+          add partial entries and exits from the trade page afterwards.
+        {% elif mode == "edit" %}
+          Update the plan and context. Executions are corrected on the trade page,
+          and the account is fixed once executions exist.
+        {% else %}
+          A planned trade holds your thesis before any execution. Record fills as
+          they happen so partial entries and exits stay accurate.
+        {% endif %}
+      </p>
+    </div>
+    <a class="button button-quiet"
+       href="{% if trade %}{% url 'trades:trade_detail' trade.pk %}{% else %}{% url 'trades:trade_list' %}{% endif %}">
+      {% if trade %}Back to trade{% else %}Back to journal{% endif %}
+    </a>
+  </div>
+
+  <form method="post" class="form-card form-card-wide" novalidate>
+    {% csrf_token %}
+
+    {% include "includes/form_errors.html" %}
+    {% include "includes/form_required_note.html" %}
+
+    {% if form.has_executions %}
+      <p class="note" role="note">
+        This trade already has executions, so its account is locked.
+      </p>
+    {% endif %}
+
+    <h2 class="form-section">Trade</h2>
+    <div class="field-grid">
+      {% for field in form.plan_bound_fields %}
+        {% include "includes/form_field.html" %}
+      {% endfor %}
+    </div>
+
+    {% if form.execution_bound_fields %}
+      <h2 class="form-section">First execution</h2>
+      <p class="section-note">
+        Recorded as an entry in the trade's direction. Commission, swap and fee
+        default to zero.
+      </p>
+      <div class="field-grid">
+        {% for field in form.execution_bound_fields %}
+          {% include "includes/form_field.html" %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="button">
+        {% if mode == "executed" %}
+          Record executed trade
+        {% elif mode == "edit" %}
+          Save changes
+        {% else %}
+          Create planned trade
+        {% endif %}
+      </button>
+      <a class="button button-quiet"
+         href="{% if trade %}{% url 'trades:trade_detail' trade.pk %}{% else %}{% url 'trades:trade_list' %}{% endif %}">
+        Cancel
+      </a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Review {{ trade.symbol }} · TradeLedger{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Post-trade review</h1>
+      <p class="lede">
+        {{ trade.symbol }} {{ trade.get_direction_display }} · {{ trade.account.name }}
+        · state
+        <span class="pill pill-{{ lifecycle.state.value|lower }}">{{ lifecycle.state.label }}</span>
+      </p>
+    </div>
+    <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Back to trade</a>
+  </div>
+
+  <form method="post" class="form-card form-card-wide" novalidate>
+    {% csrf_token %}
+
+    {% include "includes/form_errors.html" %}
+    {% include "includes/form_required_note.html" %}
+
+    <p class="section-note">
+      The review is written during or after the trade. It never changes the
+      derived lifecycle state.
+    </p>
+
+    <div class="field-grid">
+      {% for field in form %}
+        {% include "includes/form_field.html" %}
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button">Save review</button>
+      <a class="button button-quiet" href="{% url 'trades:trade_detail' trade.pk %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
